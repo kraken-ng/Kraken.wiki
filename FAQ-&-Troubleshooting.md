@@ -1,4 +1,4 @@
-Here are some of the most frequently asked questions and answers. If you don't find your question here, or the answer is not detailed enough, open an issue and I will fix it ASAP.
+Here are some of the most **frequently asked questions** and answers. If you don't find your question here, or the answer is not detailed enough, open an issue and I will fix it ASAP.
 
 - **Why do I get a 400 error code when I visit a Kraken agent?**
 
