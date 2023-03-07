@@ -1,5 +1,3 @@
-# Getting Started
-
 In this section you can find instructions on how to take the first steps with Kraken. Here we detail the installation process and guide you through the different modes and technologies of the tool.
 
 ## Requirements
