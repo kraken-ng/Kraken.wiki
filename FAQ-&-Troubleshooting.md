@@ -1,5 +1,7 @@
 Here are some of the most **frequently asked questions** and answers. If you don't find your question here, or the answer is not detailed enough, open an issue and I will fix it ASAP.
 
+***
+
 - **Why do I get a 400 error code when I visit a Kraken agent?**
 
 If the Kraken agent is generating the error code and not the web service itself, it is possible that it is because <ins>the expected HTTP method is not being used in the request by the client</ins>. In each Kraken agent this check is present and, in case of non-compliance, this error code is returned. Remember to check the configuration of the agent you have uploaded as well as the connection profile used.
