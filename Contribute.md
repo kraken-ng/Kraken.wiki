@@ -1297,3 +1297,719 @@ In order to use the module, we will have to register the Java version in the `mv
 And with this, we could run Kraken and the module would be allowed to be used in the supported versions.
 
 To finish with the section related to this technology, I want to highlight that, <ins>if we make a change in the Java module code while we are using Kraken, we will have to recompile it to be able to use the latest version</ins>. This can be done thanks to the core command: `recompile`.
+
+### NET Module Creation
+
+Finally, we will implement the `mv` module for the .NET technology. In the same way, we will use the [.NET template](https://github.com/kraken-ng/modules/blob/main/template.cs) that Kraken delivers as a base.
+
+#### NET Template Structure
+
+We start from the following template code:
+
+```cs
+using System;
+using System.IO;
+using System.Text;
+using System.Security;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+
+
+public class Module_template
+{
+    public const string SUCC_CODE       = "0";
+    public const string ERR_CODE        = "1";
+    public const string NON_TOKEN_VALUE = "0";
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    public static extern bool ImpersonateLoggedOnUser(IntPtr hToken);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    public static extern bool RevertToSelf();
+
+    private void ImpersonateWithToken(string token)
+    {
+        int token_int = Int32.Parse(token);
+        IntPtr targetToken = new IntPtr(token_int);
+
+        string current_username = "";
+        using (WindowsIdentity wid = WindowsIdentity.GetCurrent())
+        {
+            current_username = wid.Name;
+        }
+
+        if (!ImpersonateLoggedOnUser(targetToken))
+        {
+            var errorCode = Marshal.GetLastWin32Error();
+            throw new Exception("ImpersonateLoggedOnUser failed with the following error: " + errorCode);
+        }
+
+        string impersonate_username = "";
+        using (WindowsIdentity wid = WindowsIdentity.GetCurrent())
+        {
+            impersonate_username = wid.Name;
+        }
+
+        if (current_username == impersonate_username)
+            throw new Exception("ImpersonateLoggedOnUser worked, but thread running as user " + current_username);
+    }
+
+    private string hex2Str(string hex)
+    {
+        byte[] raw = new byte[hex.Length / 2];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            raw[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
+        }
+        return Encoding.ASCII.GetString(raw);
+    }
+
+    private string normalizePath(string currPath)
+    {
+        currPath = currPath.Replace("\"", "");
+        currPath = currPath.Replace("'", "");
+        currPath = currPath.Replace(@"\", "/");
+        return currPath;
+    }
+
+    private string changeCWD(string cwd)
+    {
+        try
+        {
+            Directory.SetCurrentDirectory(cwd);
+            return normalizePath(Directory.GetCurrentDirectory());
+        }
+        catch (Exception ex)
+        {
+            if (ex is IOException)
+                throw new Exception("Path '" + cwd + "' is not a directory");
+            else if (ex is DirectoryNotFoundException)
+                throw new Exception("Directory '" + cwd + "' does not exist");
+            else if (ex is SecurityException)
+                throw new Exception("Directory '" + cwd + "' permission denied");
+            else if (ex is PathTooLongException)
+                throw new Exception("Path '" + cwd + "' exceed the maximum length defined by the system");
+            else
+                throw new Exception("Move to path '" + cwd + "' failed");
+        }
+    }
+
+    private string[] parseArguments(string args)
+    {
+        List<string> arguments_parsed = new List<string>();
+        string pattern = @"""[^""]+""|'[^']+'|\S+";
+        foreach (Match m in Regex.Matches(args, pattern))
+        {
+            arguments_parsed.Add(m.Value);
+        }
+        return arguments_parsed.ToArray();
+    }
+
+    private string[] doEcho(string[] str_params)
+    {
+        string result = "";
+
+        try
+        {
+            foreach (string p in str_params)
+            {
+                result += p + Environment.NewLine;
+            }
+        }
+        catch(Exception ex)
+        {
+            result += ex.ToString() + Environment.NewLine;
+            return new string[]{ERR_CODE, result};
+        }
+
+        return new string[]{SUCC_CODE, result};
+    }
+
+    public string[] execute(string[] args)
+    {
+        string result = "";
+        List<string> nargs = new List<string>(args);
+		
+        if (nargs.Count == 0)
+        {
+            result = "Invalid arguments provided. Specify one or multiple strings to echo.";
+            return new string[]{ERR_CODE, result};
+        }
+
+        return doEcho(nargs.ToArray());
+    }
+
+    public string[] go(string cwd, string args, string token)
+    {
+        string[] results = new string[]{SUCC_CODE, ""};
+        string pwd = Directory.GetCurrentDirectory();
+
+        try
+        {
+            if (token != NON_TOKEN_VALUE)
+                ImpersonateWithToken(token);
+
+            string new_cwd = changeCWD(cwd);
+            string[] arguments_parsed = parseArguments(hex2Str(args));
+            
+            results = execute(arguments_parsed);
+        }
+        catch (Exception ex)
+        {
+            results[0] = ERR_CODE;
+            results[1] = ex.ToString();
+        }
+        finally
+        {
+            changeCWD(pwd);
+            if (token != NON_TOKEN_VALUE)
+                RevertToSelf();
+        }
+        return results;
+    }
+
+    public static void Main(string[] args)
+    {
+        Module_template m = new Module_template();
+        String[] results = m.execute(args);
+        Console.WriteLine(results[0]);
+        Console.WriteLine(results[1]);
+        return;
+    }
+}
+```
+
+Again, the general structure matches with the other templates, but we can also see a number of differences that we are going to explain below:
+
+- First, we can see a number of methods and attributes related to the topic of Windows Tokens. These functionalities are designed to allow running the Kraken module by impersonating the identity and privileges of another user. This allows different functionalities that, in a non-privileged context would be impossible, be made possible thanks to the impersonation with tokens. These elements are:
+  - The methods: `ImpersonateLoggedOnUser()` and `RevertToSelf()` (which are functions that are proper to unmanaged code), are used to impersonate the identity of a user, in a Thread, through an access token. After the execution of the module, it is possible to return to the previous context with the call to RevertToSelf.
+  - These two functions are invoked from the "entrypoint" method: `go()`. So, the first thing it does, in case of passing a token different from `NON_TOKEN_VALUE`, is to try to perform the impersonation through the `ImpersonateWithToken()` method.
+  - Another point of interest is the `restore current working directory (cwd)`. This is important because, if you change the reference path from where the module has to be invoked, you must subsequently restore it. If this is not done explicitly, NET will keep this path in the execution of future modules, causing possible execution errors.
+
+After this, there is not much more to highlight, since the rest of the functionalities match the standard specification.
+
+#### NET Module Development
+
+As in the previous cases, we edit the template to adjust it to the recreation of the `mv` module.
+
+First we change the name of the Class together with the `do...` as in the previous examples. We take the opportunity to add the checks to the `execute()` method:
+
+```cs
+using System;
+using System.IO;
+using System.Text;
+using System.Security;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+
+
+public class Module_mv
+{
+    public const string SUCC_CODE       = "0";
+    public const string ERR_CODE        = "1";
+    public const string NON_TOKEN_VALUE = "0";
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    public static extern bool ImpersonateLoggedOnUser(IntPtr hToken);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    public static extern bool RevertToSelf();
+
+    private void ImpersonateWithToken(string token)
+    {
+        int token_int = Int32.Parse(token);
+        IntPtr targetToken = new IntPtr(token_int);
+
+        string current_username = "";
+        using (WindowsIdentity wid = WindowsIdentity.GetCurrent())
+        {
+            current_username = wid.Name;
+        }
+
+        if (!ImpersonateLoggedOnUser(targetToken))
+        {
+            var errorCode = Marshal.GetLastWin32Error();
+            throw new Exception("ImpersonateLoggedOnUser failed with the following error: " + errorCode);
+        }
+
+        string impersonate_username = "";
+        using (WindowsIdentity wid = WindowsIdentity.GetCurrent())
+        {
+            impersonate_username = wid.Name;
+        }
+
+        if (current_username == impersonate_username)
+            throw new Exception("ImpersonateLoggedOnUser worked, but thread running as user " + current_username);
+    }
+
+    private string hex2Str(string hex)
+    {
+        byte[] raw = new byte[hex.Length / 2];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            raw[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
+        }
+        return Encoding.ASCII.GetString(raw);
+    }
+
+    private string normalizePath(string currPath)
+    {
+        currPath = currPath.Replace("\"", "");
+        currPath = currPath.Replace("'", "");
+        currPath = currPath.Replace(@"\", "/");
+        return currPath;
+    }
+
+    private string changeCWD(string cwd)
+    {
+        try
+        {
+            Directory.SetCurrentDirectory(cwd);
+            return normalizePath(Directory.GetCurrentDirectory());
+        }
+        catch (Exception ex)
+        {
+            if (ex is IOException)
+                throw new Exception("Path '" + cwd + "' is not a directory");
+            else if (ex is DirectoryNotFoundException)
+                throw new Exception("Directory '" + cwd + "' does not exist");
+            else if (ex is SecurityException)
+                throw new Exception("Directory '" + cwd + "' permission denied");
+            else if (ex is PathTooLongException)
+                throw new Exception("Path '" + cwd + "' exceed the maximum length defined by the system");
+            else
+                throw new Exception("Move to path '" + cwd + "' failed");
+        }
+    }
+
+    private string[] parseArguments(string args)
+    {
+        List<string> arguments_parsed = new List<string>();
+        string pattern = @"""[^""]+""|'[^']+'|\S+";
+        foreach (Match m in Regex.Matches(args, pattern))
+        {
+            arguments_parsed.Add(m.Value);
+        }
+        return arguments_parsed.ToArray();
+    }
+
+    private string[] doMove(string[] sources, string dest)
+    {
+        string result = "";
+
+        try
+        {
+            result += "do something" + Environment.NewLine;
+        }
+        catch(Exception ex)
+        {
+            result += ex.ToString() + Environment.NewLine;
+            return new string[]{ERR_CODE, result};
+        }
+
+        return new string[]{SUCC_CODE, result};
+    }
+
+    public string[] execute(string[] args)
+    {
+        string result = "";
+        List<string> nargs = new List<string>(args);
+		
+        if (nargs.Count < 2)
+        {
+            result = "Invalid arguments provided. Specify a source file or directory to be moved to a destination" + Environment.NewLine;
+            return new string[]{ERR_CODE, result};
+        }
+
+        string[] sources = nargs.GetRange(0, (nargs.Count - 1)).ToArray();
+        string dest = nargs[(nargs.Count - 1)];
+
+        return doMove(sources, dest);
+    }
+
+    public string[] go(string cwd, string args, string token)
+    {
+        string[] results = new string[]{SUCC_CODE, ""};
+        string pwd = Directory.GetCurrentDirectory();
+
+        try
+        {
+            if (token != NON_TOKEN_VALUE)
+                ImpersonateWithToken(token);
+
+            string new_cwd = changeCWD(cwd);
+            string[] arguments_parsed = parseArguments(hex2Str(args));
+            
+            results = execute(arguments_parsed);
+        }
+        catch (Exception ex)
+        {
+            results[0] = ERR_CODE;
+            results[1] = ex.ToString();
+        }
+        finally
+        {
+            changeCWD(pwd);
+            if (token != NON_TOKEN_VALUE)
+                RevertToSelf();
+        }
+        return results;
+    }
+
+    public static void Main(string[] args)
+    {
+        Module_mv m = new Module_mv();
+        String[] results = m.execute(args);
+        Console.WriteLine(results[0]);
+        Console.WriteLine(results[1]);
+        return;
+    }
+}
+```
+
+After this, the module is completed with the functionality of the `doMove()` method:
+
+```cs
+using System;
+using System.IO;
+using System.Text;
+using System.Security;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+
+
+public class Module_mv
+{
+    public const string SUCC_CODE       = "0";
+    public const string ERR_CODE        = "1";
+    public const string NON_TOKEN_VALUE = "0";
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    public static extern bool ImpersonateLoggedOnUser(IntPtr hToken);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    public static extern bool RevertToSelf();
+
+    private void ImpersonateWithToken(string token)
+    {
+        int token_int = Int32.Parse(token);
+        IntPtr targetToken = new IntPtr(token_int);
+
+        string current_username = "";
+        using (WindowsIdentity wid = WindowsIdentity.GetCurrent())
+        {
+            current_username = wid.Name;
+        }
+
+        if (!ImpersonateLoggedOnUser(targetToken))
+        {
+            var errorCode = Marshal.GetLastWin32Error();
+            throw new Exception("ImpersonateLoggedOnUser failed with the following error: " + errorCode);
+        }
+
+        string impersonate_username = "";
+        using (WindowsIdentity wid = WindowsIdentity.GetCurrent())
+        {
+            impersonate_username = wid.Name;
+        }
+
+        if (current_username == impersonate_username)
+            throw new Exception("ImpersonateLoggedOnUser worked, but thread running as user " + current_username);
+    }
+
+    private string hex2Str(string hex)
+    {
+        byte[] raw = new byte[hex.Length / 2];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            raw[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
+        }
+        return Encoding.ASCII.GetString(raw);
+    }
+
+    private string normalizePath(string currPath)
+    {
+        currPath = currPath.Replace("\"", "");
+        currPath = currPath.Replace("'", "");
+        currPath = currPath.Replace(@"\", "/");
+        return currPath;
+    }
+
+    private string changeCWD(string cwd)
+    {
+        try
+        {
+            Directory.SetCurrentDirectory(cwd);
+            return normalizePath(Directory.GetCurrentDirectory());
+        }
+        catch (Exception ex)
+        {
+            if (ex is IOException)
+                throw new Exception("Path '" + cwd + "' is not a directory");
+            else if (ex is DirectoryNotFoundException)
+                throw new Exception("Directory '" + cwd + "' does not exist");
+            else if (ex is SecurityException)
+                throw new Exception("Directory '" + cwd + "' permission denied");
+            else if (ex is PathTooLongException)
+                throw new Exception("Path '" + cwd + "' exceed the maximum length defined by the system");
+            else
+                throw new Exception("Move to path '" + cwd + "' failed");
+        }
+    }
+
+    private string[] parseArguments(string args)
+    {
+        List<string> arguments_parsed = new List<string>();
+        string pattern = @"""[^""]+""|'[^']+'|\S+";
+        foreach (Match m in Regex.Matches(args, pattern))
+        {
+            arguments_parsed.Add(m.Value);
+        }
+        return arguments_parsed.ToArray();
+    }
+
+    private bool fileOrDirectoryExists(string filepath)
+    {
+        return (Directory.Exists(filepath) || File.Exists(filepath));
+    }
+
+    private string[] doMove(string[] sources, string dest)
+    {
+        string result = "";
+
+        try
+        {
+            dest = normalizePath(dest);
+
+            if ((sources.Length > 1) && (Directory.Exists(dest) == false))
+                throw new Exception("mv: target '" + dest + "' is not a directory");
+
+            foreach (string fsource in sources)
+            {
+                string source = normalizePath(fsource);
+                if (fileOrDirectoryExists(source) == false)
+                {
+                    result += "mv: cannot stat '" + source + "': No such file or directory" + Environment.NewLine;
+                    continue;
+                }
+
+                try
+                {
+                    if ((File.Exists(source) == true) && (Directory.Exists(dest) == true))
+                    {
+                        string new_dest = dest + Path.DirectorySeparatorChar + Path.GetFileName(source);
+                        File.Move(source, new_dest);
+                    }
+                    else if ((Directory.Exists(source) == true) && (Directory.Exists(dest) == true))
+                    {
+                        string new_dest = dest + Path.DirectorySeparatorChar + Path.GetFileName(source);
+                        Directory.Move(source, new_dest);
+                    }
+                    else if ((Directory.Exists(source) == true) && (Directory.Exists(dest) == false))
+                    {
+                        Directory.Move(source, dest);
+                    }
+                    else
+                    {
+                        File.Move(source, dest);
+                    }
+                }
+                catch(Exception ex)
+                {
+                    result += "mv: cannot move '" + source + "' to '" + dest + "': " + ex.ToString() + Environment.NewLine;
+                    continue;
+                }
+            }
+        }
+        catch(Exception ex)
+        {
+            result += ex.ToString() + Environment.NewLine;
+            return new string[]{ERR_CODE, result};
+        }
+
+        return new string[]{SUCC_CODE, result};
+    }
+
+    public string[] execute(string[] args)
+    {
+        string result = "";
+        List<string> nargs = new List<string>(args);
+		
+        if (nargs.Count < 2)
+        {
+            result = "Invalid arguments provided. Specify a source file or directory to be moved to a destination" + Environment.NewLine;
+            return new string[]{ERR_CODE, result};
+        }
+
+        string[] sources = nargs.GetRange(0, (nargs.Count - 1)).ToArray();
+        string dest = nargs[(nargs.Count - 1)];
+
+        return doMove(sources, dest);
+    }
+
+    public string[] go(string cwd, string args, string token)
+    {
+        string[] results = new string[]{SUCC_CODE, ""};
+        string pwd = Directory.GetCurrentDirectory();
+
+        try
+        {
+            if (token != NON_TOKEN_VALUE)
+                ImpersonateWithToken(token);
+
+            string new_cwd = changeCWD(cwd);
+            string[] arguments_parsed = parseArguments(hex2Str(args));
+            
+            results = execute(arguments_parsed);
+        }
+        catch (Exception ex)
+        {
+            results[0] = ERR_CODE;
+            results[1] = ex.ToString();
+        }
+        finally
+        {
+            changeCWD(pwd);
+            if (token != NON_TOKEN_VALUE)
+                RevertToSelf();
+        }
+        return results;
+    }
+
+    public static void Main(string[] args)
+    {
+        Module_mv m = new Module_mv();
+        String[] results = m.execute(args);
+        Console.WriteLine(results[0]);
+        Console.WriteLine(results[1]);
+        return;
+    }
+}
+```
+
+#### NET Module Versioning
+
+After completing the development of the module, we save it as we have done with the previous ones: `modules/mv/mv.cs4.cs`.
+
+Next, the process will be performed on a Windows machine (since the .NET modules must be validated on Windows). From an **administrative Powershell console** we proceed to create the symbolic links for each .NET version:
+
+```powershell
+New-Item -ItemType SymbolicLink -Path "mv.cs3.5.cs" -Target "mv.cs4.cs"
+```
+
+Then, we move to the "check_syntax" directory, and run the Python script:
+
+```shell
+cd ../../utils/check_syntax/
+python check_cs.py
+```
+
+And the result confirms the functionality of the module for all versions of NET currently supported by Kraken:
+
+```powershell
+[+] Module: 'mv.cs4.cs' for version '4.0.30319' compiled successfully
+[+] Module: 'mv.cs4.cs' for version '4.0.30319' executed successfully
+[+] Module: 'mv.cs3.5.cs' for version '3.5' compiled successfully
+[+] Module: 'mv.cs3.5.cs' for version '3.5' executed successfully
+```
+
+#### NET Module Registration
+
+In order to use the module, we must register the NET version in the `mv` module configuration inside the `modules.py` file. We simply add the `cs` technology to the supported operating systems (Windows only). It is important to highlight that, if our module needs to link some reference to some external DLL (to NET Framework), its path can be added in the `references` section:
+
+```python
+{
+    "name" : "mv",
+    "description" : "Move file/s or directory/ies to another destination",
+    "author" : "@secu_x11",
+    "template" : "mv",
+    "examples" : [
+        "mv example.txt demo.txt",
+        "mv example.txt /tmp/example.txt",
+        "mv example.txt /tmp",
+        "mv example.txt /tmp/",
+        "mv somedir otherdir",
+        "mv somedir /tmp/somedir",
+        "mv somedir /tmp",
+        "mv somedir /tmp/",
+        "mv example.txt demo.txt /tmp",
+        "mv example.txt somedir /tmp"
+    ],
+    "so" : [
+        {
+            "name" : "Linux",
+            "agents" : ["php", "java"]
+        },
+        {
+            "name" : "Windows",
+            "agents" : ["php", "java", "cs"]
+        }
+    ],
+    "references" : [],
+    "args": [
+        {
+            "sources": {
+                "help": "Source files or directories",
+                "nargs" : "*",
+                "type":  str
+            },
+            "dest": {
+                "help": "Destination file or directory",
+                "nargs": 1,
+                "type":  str
+            }
+        }
+    ],
+    "dispatcher" : "default",
+    "formater" : "default"
+}
+```
+
+And with this, we would be able to run Kraken and the module would be allowed to be used in the supported versions.
+
+## Dispatchers
+
+TODO
+
+## Formaters
+
+TODO
+
+## Agents
+
+TODO
+
+## Compilers
+
+TODO
+
+## Clients
+
+TODO
+
+## Environments
+
+You can add new web platforms to Kraken environments. To do so, simply follow the steps below:
+
+1. Create the deployment file compatible with Docker Compose.
+2. Validate and ensure the correct functioning of Kraken agents for the technology in use by the container (do not add a deployment environment in which Kraken does not working correctly).
+3. Open a pull request.
+
+Any contribution is appreciated, since validating the tool in different environments ensures its correct operation.
+
+## Utils
+
+Utilities are considered as **"extra"** Kraken tools, they do not interfere in Kraken's operation, but only serve to validate or support the different Kraken components.
+
+For this reason, the way to contribute new utilities is very simple:
+
+1. You must explain the purpose of this utility and its relationship to Kraken.
+2. If the tool has dependencies or any requirements not covered by Kraken, you must specify them.
+3. A section of examples of use should be added. And it is recommended to add a small section about the different possibilities that this tool provides.
+4. Finally, open a pull request and it will be checked and merged as soon as possible.
