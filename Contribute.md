@@ -2,7 +2,7 @@ Kraken has a <b><ins>modular and scalable design</ins></b> that allows to extend
 
 This section explains how to contribute to each of Kraken's components.
 
-## Modules
+## Creating your own modules
 
 Kraken modules are organized according to a **hierarchy** ("file-level") and a **specific layout** ("content-level"). The reason for maintaining this structure is to allow Kraken to be scalable and extensible, since anyone can develop one or more modules and integrate them easily.
 
