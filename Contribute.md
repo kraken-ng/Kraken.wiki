@@ -8,7 +8,7 @@ Kraken modules are organized according to a **hierarchy** ("file-level") and a *
 
 To show an example of module-level contribution, the <b><ins>"mv"</ins></b> module will be used as an example and we will show the creation and structuring process.
 
-### Preparation of the Module
+### Preparation of the module
 
 Before we start, we must be aware of the following points about the new module that we are going to incorporate:
 
@@ -25,7 +25,7 @@ These points will be essential when developing our module, because it is all the
 
 For this example, the process will be divided into the three supported technologies, since the module will be created for all of them:
 
-### PHP module creation
+### PHP Module Creation
 
 We begin with the creation of the module in PHP language. The first step is to use the [PHP template](https://github.com/kraken-ng/modules/blob/main/template.php) that Kraken provides as a base. 
 
