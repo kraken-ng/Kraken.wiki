@@ -1981,18 +1981,6 @@ TODO
 
 TODO
 
-## Agents
-
-TODO
-
-## Compilers
-
-TODO
-
-## Clients
-
-TODO
-
 ## Environments
 
 You can add new web platforms to Kraken environments. To do so, simply follow the steps below:
