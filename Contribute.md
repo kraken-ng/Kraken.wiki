@@ -617,3 +617,683 @@ Examples:
 
 (ST) www-data@b208172e9c50:/var/www/html$
 ```
+
+### Java Module Creation
+
+Continuing with the implementation of the `mv` module, this time we will use the [Java template](https://github.com/kraken-ng/modules/blob/main/template.java) to build the Java implementation.
+
+#### Java Template Structure
+
+The Java template differs in a few things with the PHP template (explained above). The code is as follows:
+
+```java
+import java.io.*;
+import java.util.*;
+import java.text.*;
+import java.util.regex.*;
+
+
+public class Module_template
+{
+    private String cwd = System.getProperty("user.dir");
+    private final String SUCC_CODE = "0";
+    private final String ERR_CODE  = "1";
+    private final String JAVA_EOL  = getLineSeparator();
+
+    private String getLineSeparator()
+    {
+        String os_name = System.getProperty("os.name");
+        if (os_name.startsWith("Windows"))
+            return "\r\n";
+        else
+            return "\n";
+    }
+
+    private byte[] hex2bin(String data) throws Exception
+    {
+        if ((data.length() % 2) == 1)
+            throw new Exception("hex2bin(): data cannot have an odd number of digits");
+        
+        byte[] data_bytes = new byte[data.length() / 2];
+        for (int i = 0; i < data.length(); i += 2)
+        {
+            String hs = data.substring(i, i + 2);
+            try
+            {
+                int val = Integer.parseInt(hs, 16);
+                data_bytes[i/2] = (byte)val;
+            }
+            catch(Exception e)
+            {
+                throw new Exception("hex2bin() failed to convert hex:'" + hs + "' to byte");
+            }
+        }
+        return data_bytes;
+    }
+
+    private String bin2hex(byte[] ba) throws Exception
+    {
+        try
+        {
+            StringBuilder sb = new StringBuilder(ba.length * 2);
+            for (byte b: ba)
+                sb.append(String.format("%02x", b));
+            return sb.toString();
+        }
+        catch(Exception e)
+        {
+            throw new Exception("bin2hex() failed");
+        }
+    }
+
+    private String hex2str(String data) throws Exception
+    {
+        byte[] data_bytes = hex2bin(data);
+        String data_string = new String(data_bytes);
+        return data_string;
+    }
+
+    private String sanitizePath(String currPath)
+    {
+        currPath = currPath.replace("\"", "");
+        currPath = currPath.replace("'", "");
+        currPath = currPath.replace("\\", "/");
+        return currPath;
+    }
+
+    private String normalizePath(String currPath) throws IOException
+    {
+        currPath = sanitizePath(currPath);
+
+        File filepath = new File(currPath);
+        if (filepath.isAbsolute())
+        {
+            return filepath.getCanonicalPath();
+        }
+        else
+        {
+            File new_filepath = new File(this.cwd + File.separator + currPath);
+            return new_filepath.getCanonicalPath();
+        }
+    }
+
+    private String[] parseArgs(String args)
+    {
+        String regex = "\"[^\"]+\"|'[^']+'|\\S+";
+        Pattern pattern = Pattern.compile(regex);
+        Matcher matcher = pattern.matcher(args);
+        List<String> arguments = new ArrayList<String>();
+
+        while (matcher.find())
+            arguments.add(matcher.group(0));
+
+        String[] arguments_arr = new String[arguments.size()];
+        arguments_arr = arguments.toArray(arguments_arr);
+        return arguments_arr;
+    }
+
+    private String changeCWD(String cwd) throws Exception
+    {
+        File target_dir = new File(cwd).getAbsoluteFile();
+
+        if (target_dir.exists() == false)
+            throw new Exception("Directory: '" + cwd + "': does not exist");
+
+        if (target_dir.canRead() == false)
+            throw new Exception("Can't move to path: '" + cwd + "': permission denied");
+
+        if (target_dir.isDirectory() == false)
+            throw new Exception("Path: '" + cwd + "': is not a directory");
+
+        System.setProperty("user.dir", target_dir.getCanonicalPath());
+
+        return sanitizePath(target_dir.getCanonicalPath());
+    }
+
+    private String[] doAction(String param_one, String param_two, String param_three)
+    {
+        String result = "";
+        try
+        {
+            result = "do something" + JAVA_EOL;
+        }
+        catch(Exception ex)
+        {
+            return new String[]{ERR_CODE, ex.getMessage() + JAVA_EOL};
+        }
+        return new String[]{SUCC_CODE, result};
+    }
+
+    public String[] execute(String[] args)
+    {        
+        if (args.length != 1)
+            return new String[]{ERR_CODE, "Invalid arguments provided. Only one directory is allowed to be moved" + JAVA_EOL};
+        
+        return doAction(args[0]);
+    }
+
+    public String[] go(String module_cwd, String module_args)
+    {
+        try
+        {
+            this.cwd = changeCWD(hex2str(module_cwd));
+            String[] args = parseArgs(hex2str(module_args));
+            return execute(args);
+        }
+        catch(Exception ex)
+        {
+            return new String[]{ERR_CODE, ex.getMessage() + JAVA_EOL};
+        }
+    }
+
+    public static void main(String[] args)
+    {
+        Module_template m = new Module_template();
+        String[] results = m.execute(args);
+        System.out.println(results[1]);
+        return;
+    }
+}
+```
+
+Basically, the structure and many methods are similar to the PHP template. Although it has some differences that will be seen below:
+
+- At the beginning of the template, a series of Java libraries necessary for the correct functioning of the module are imported. These imports are considered as "base" and must be present in all modules. Additionally, those needed for the particular operation of the module can be added later.
+- In the case of Java, unlike PHP, it has a series of additional methods for the treatment of: hexadecimal codification, change of directories, etc.
+- Java modules must implement a static method: `main()` as seen in the template. This method will be necessary to compile the module locally and to be able to test it.
+- Class methods are also available: `go()` and `execute()`:
+  - The `go()` method is similar to [how it is used in Cobaltstrike BOFs](https://hstechdocs.helpsystems.com/manuals/cobaltstrike/current/userguide/content/topics/beacon-object-files_how-to-develop.htm). Let's say that it is the method that the agent invokes (after module loading) and which returns the final response. The implementation is fixed and, in principle, should not be changed.
+  - This "go" method will call the `execute()` method, which performs the same function as in PHP modules (see the previous section).
+
+Otherwise, the Java implementation is the same as in the PHP example.
+
+#### Java Module Development
+
+Next we are going to edit this template to convert it into the `mv` Java module.
+
+First we change the Class name along with the `do...` as in the previous examples. We also add the checks to the `execute()` method:
+
+```java
+import java.io.*;
+import java.util.*;
+import java.text.*;
+import java.util.regex.*;
+
+
+public class Module_mv
+{
+    private String cwd = System.getProperty("user.dir");
+    private final String SUCC_CODE = "0";
+    private final String ERR_CODE  = "1";
+    private final String JAVA_EOL  = getLineSeparator();
+
+    private String getLineSeparator()
+    {
+        String os_name = System.getProperty("os.name");
+        if (os_name.startsWith("Windows"))
+            return "\r\n";
+        else
+            return "\n";
+    }
+
+    private byte[] hex2bin(String data) throws Exception
+    {
+        if ((data.length() % 2) == 1)
+            throw new Exception("hex2bin(): data cannot have an odd number of digits");
+        
+        byte[] data_bytes = new byte[data.length() / 2];
+        for (int i = 0; i < data.length(); i += 2)
+        {
+            String hs = data.substring(i, i + 2);
+            try
+            {
+                int val = Integer.parseInt(hs, 16);
+                data_bytes[i/2] = (byte)val;
+            }
+            catch(Exception e)
+            {
+                throw new Exception("hex2bin() failed to convert hex:'" + hs + "' to byte");
+            }
+        }
+        return data_bytes;
+    }
+
+    private String bin2hex(byte[] ba) throws Exception
+    {
+        try
+        {
+            StringBuilder sb = new StringBuilder(ba.length * 2);
+            for (byte b: ba)
+                sb.append(String.format("%02x", b));
+            return sb.toString();
+        }
+        catch(Exception e)
+        {
+            throw new Exception("bin2hex() failed");
+        }
+    }
+
+    private String hex2str(String data) throws Exception
+    {
+        byte[] data_bytes = hex2bin(data);
+        String data_string = new String(data_bytes);
+        return data_string;
+    }
+
+    private String sanitizePath(String currPath)
+    {
+        currPath = currPath.replace("\"", "");
+        currPath = currPath.replace("'", "");
+        currPath = currPath.replace("\\", "/");
+        return currPath;
+    }
+
+    private String normalizePath(String currPath) throws IOException
+    {
+        currPath = sanitizePath(currPath);
+
+        File filepath = new File(currPath);
+        if (filepath.isAbsolute())
+        {
+            return filepath.getCanonicalPath();
+        }
+        else
+        {
+            File new_filepath = new File(this.cwd + File.separator + currPath);
+            return new_filepath.getCanonicalPath();
+        }
+    }
+
+    private String[] parseArgs(String args)
+    {
+        String regex = "\"[^\"]+\"|'[^']+'|\\S+";
+        Pattern pattern = Pattern.compile(regex);
+        Matcher matcher = pattern.matcher(args);
+        List<String> arguments = new ArrayList<String>();
+
+        while (matcher.find())
+            arguments.add(matcher.group(0));
+
+        String[] arguments_arr = new String[arguments.size()];
+        arguments_arr = arguments.toArray(arguments_arr);
+        return arguments_arr;
+    }
+
+    private String changeCWD(String cwd) throws Exception
+    {
+        File target_dir = new File(cwd).getAbsoluteFile();
+
+        if (target_dir.exists() == false)
+            throw new Exception("Directory: '" + cwd + "': does not exist");
+
+        if (target_dir.canRead() == false)
+            throw new Exception("Can't move to path: '" + cwd + "': permission denied");
+
+        if (target_dir.isDirectory() == false)
+            throw new Exception("Path: '" + cwd + "': is not a directory");
+
+        System.setProperty("user.dir", target_dir.getCanonicalPath());
+
+        return sanitizePath(target_dir.getCanonicalPath());
+    }
+
+    private String[] doMove(String[] sources, String dest)
+    {
+        String result = "";
+        try
+        {
+            result = "do something" + JAVA_EOL;
+        }
+        catch(Exception ex)
+        {
+            return new String[]{ERR_CODE, ex.getMessage() + JAVA_EOL};
+        }
+        return new String[]{SUCC_CODE, result};
+    }
+
+    public String[] execute(String[] args)
+    {        
+        if (args.length < 2)
+            return new String[]{ERR_CODE, "Invalid arguments provided. Specify a source file or directory to be moved to a destination" + JAVA_EOL};
+        
+        String[] sources = Arrays.copyOfRange(args, 0, (args.length - 1));
+        String dest      = args[(args.length - 1)];
+
+        return doMove(sources, dest);
+    }
+
+    public String[] go(String module_cwd, String module_args)
+    {
+        try
+        {
+            this.cwd = changeCWD(hex2str(module_cwd));
+            String[] args = parseArgs(hex2str(module_args));
+            return execute(args);
+        }
+        catch(Exception ex)
+        {
+            return new String[]{ERR_CODE, ex.getMessage() + JAVA_EOL};
+        }
+    }
+
+    public static void main(String[] args)
+    {
+        Module_mv m = new Module_mv();
+        String[] results = m.execute(args);
+        System.out.println(results[1]);
+        return;
+    }
+}
+```
+
+Then, the module is completed with the functionality of the `doMove()` method:
+
+```java
+import java.io.*;
+import java.util.*;
+import java.text.*;
+import java.util.regex.*;
+
+
+public class Module_mv
+{
+    private String cwd = System.getProperty("user.dir");
+    private final String SUCC_CODE = "0";
+    private final String ERR_CODE  = "1";
+    private final String JAVA_EOL  = getLineSeparator();
+
+    private String getLineSeparator()
+    {
+        String os_name = System.getProperty("os.name");
+        if (os_name.startsWith("Windows"))
+            return "\r\n";
+        else
+            return "\n";
+    }
+
+    private byte[] hex2bin(String data) throws Exception
+    {
+        if ((data.length() % 2) == 1)
+            throw new Exception("hex2bin(): data cannot have an odd number of digits");
+        
+        byte[] data_bytes = new byte[data.length() / 2];
+        for (int i = 0; i < data.length(); i += 2)
+        {
+            String hs = data.substring(i, i + 2);
+            try
+            {
+                int val = Integer.parseInt(hs, 16);
+                data_bytes[i/2] = (byte)val;
+            }
+            catch(Exception e)
+            {
+                throw new Exception("hex2bin() failed to convert hex:'" + hs + "' to byte");
+            }
+        }
+        return data_bytes;
+    }
+
+    private String bin2hex(byte[] ba) throws Exception
+    {
+        try
+        {
+            StringBuilder sb = new StringBuilder(ba.length * 2);
+            for (byte b: ba)
+                sb.append(String.format("%02x", b));
+            return sb.toString();
+        }
+        catch(Exception e)
+        {
+            throw new Exception("bin2hex() failed");
+        }
+    }
+
+    private String hex2str(String data) throws Exception
+    {
+        byte[] data_bytes = hex2bin(data);
+        String data_string = new String(data_bytes);
+        return data_string;
+    }
+
+    private String sanitizePath(String currPath)
+    {
+        currPath = currPath.replace("\"", "");
+        currPath = currPath.replace("'", "");
+        currPath = currPath.replace("\\", "/");
+        return currPath;
+    }
+
+    private String normalizePath(String currPath) throws IOException
+    {
+        currPath = sanitizePath(currPath);
+
+        File filepath = new File(currPath);
+        if (filepath.isAbsolute())
+        {
+            return filepath.getCanonicalPath();
+        }
+        else
+        {
+            File new_filepath = new File(this.cwd + File.separator + currPath);
+            return new_filepath.getCanonicalPath();
+        }
+    }
+
+    private String[] parseArgs(String args)
+    {
+        String regex = "\"[^\"]+\"|'[^']+'|\\S+";
+        Pattern pattern = Pattern.compile(regex);
+        Matcher matcher = pattern.matcher(args);
+        List<String> arguments = new ArrayList<String>();
+
+        while (matcher.find())
+            arguments.add(matcher.group(0));
+
+        String[] arguments_arr = new String[arguments.size()];
+        arguments_arr = arguments.toArray(arguments_arr);
+        return arguments_arr;
+    }
+
+    private String changeCWD(String cwd) throws Exception
+    {
+        File target_dir = new File(cwd).getAbsoluteFile();
+
+        if (target_dir.exists() == false)
+            throw new Exception("Directory: '" + cwd + "': does not exist");
+
+        if (target_dir.canRead() == false)
+            throw new Exception("Can't move to path: '" + cwd + "': permission denied");
+
+        if (target_dir.isDirectory() == false)
+            throw new Exception("Path: '" + cwd + "': is not a directory");
+
+        System.setProperty("user.dir", target_dir.getCanonicalPath());
+
+        return sanitizePath(target_dir.getCanonicalPath());
+    }
+
+    private String[] doMove(String[] sources, String dest)
+    {
+        String result = "";
+        try
+        {
+            dest = normalizePath(dest);
+            File dest_file = new File(dest).getAbsoluteFile();
+            if ((sources.length > 1) && (dest_file.isDirectory() == false))
+                throw new Exception("mv: target '" + dest + "' is not a directory");
+            
+            for (String source : sources)
+            {
+                source = normalizePath(source);
+                File source_file = new File(source);
+                if (source_file.exists() == false)
+                {
+                    result += "mv: cannot stat '" + source + "': No such file or directory" + JAVA_EOL;
+                    continue;
+                }
+
+                if ((dest_file.exists() == true) && (dest_file.isDirectory() == true))
+                {
+                    File new_dest_file = new File(dest + File.separator + source_file.getName());
+                    if(source_file.renameTo(new_dest_file) == false)
+                    {
+                        result += "mv: cannot move '" + source + "' to '" + dest + "': Failed" + JAVA_EOL;
+                        continue;
+                    }
+
+                    source_file.delete();
+                }
+                else
+                {
+                    if(source_file.renameTo(dest_file) == false)
+                    {
+                        result += "mv: cannot move '" + source + "' to '" + dest + "': Failed" + JAVA_EOL;
+                        continue;
+                    }
+
+                    source_file.delete();
+                }
+            }
+        }
+        catch(Exception ex)
+        {
+            return new String[]{ERR_CODE, ex.getMessage() + JAVA_EOL};
+        }
+        return new String[]{SUCC_CODE, result};
+    }
+
+    public String[] execute(String[] args)
+    {        
+        if (args.length < 2)
+            return new String[]{ERR_CODE, "Invalid arguments provided. Specify a source file or directory to be moved to a destination" + JAVA_EOL};
+        
+        String[] sources = Arrays.copyOfRange(args, 0, (args.length - 1));
+        String dest      = args[(args.length - 1)];
+
+        return doMove(sources, dest);
+    }
+
+    public String[] go(String module_cwd, String module_args)
+    {
+        try
+        {
+            this.cwd = changeCWD(hex2str(module_cwd));
+            String[] args = parseArgs(hex2str(module_args));
+            return execute(args);
+        }
+        catch(Exception ex)
+        {
+            return new String[]{ERR_CODE, ex.getMessage() + JAVA_EOL};
+        }
+    }
+
+    public static void main(String[] args)
+    {
+        Module_mv m = new Module_mv();
+        String[] results = m.execute(args);
+        System.out.println(results[1]);
+        return;
+    }
+}
+```
+
+#### Java Module Versioning
+
+After completing the development of the module, we save it in the same way as we have done in the PHP version. We save the file in the path: `modules/mv/mv.java17.java`.
+
+Then we create the symbolic links for each Java version:
+
+```shell
+ln -s mv.java17.java mv.java1.6.java
+ln -s mv.java17.java mv.java1.7.java
+ln -s mv.java17.java mv.java1.8.java
+ln -s mv.java17.java mv.java9.java
+ln -s mv.java17.java mv.java10.java
+ln -s mv.java17.java mv.java11.java
+ln -s mv.java17.java mv.java12.java
+ln -s mv.java17.java mv.java13.java
+ln -s mv.java17.java mv.java14.java
+ln -s mv.java17.java mv.java15.java
+ln -s mv.java17.java mv.java16.java
+```
+
+And we move to the "check_syntax" directory to launch the checker:
+
+```shell
+cd ../../utils/check_syntax/
+# Remember to run 'pull_java.sh' script to download the containers for each Java version.
+python check_java.py
+```
+
+And the result shows how the module adapts to all Java versions covered by Kraken:
+
+```shell
+[+] Module: mv.java9.java compiled successfully
+[+] Module: mv.java11.java compiled successfully
+[+] Module: mv.java14.java compiled successfully
+[+] Module: mv.java1.8.java compiled successfully
+[+] Module: mv.java16.java compiled successfully
+[+] Module: mv.java12.java compiled successfully
+[+] Module: mv.java15.java compiled successfully
+[+] Module: mv.java1.7.java compiled successfully
+[+] Module: mv.java1.6.java compiled successfully
+[+] Module: mv.java10.java compiled successfully
+[+] Module: mv.java17.java compiled successfully
+[+] Module: mv.java13.java compiled successfully
+```
+
+#### Java Module Registration
+
+In order to use the module, we will have to register the Java version in the `mv` module configuration inside the `modules.py` file. We simply add the `java` technology to the supported operating systems:
+
+```python
+{
+    "name" : "mv",
+    "description" : "Move file/s or directory/ies to another destination",
+    "author" : "@secu_x11",
+    "template" : "mv",
+    "examples" : [
+        "mv example.txt demo.txt",
+        "mv example.txt /tmp/example.txt",
+        "mv example.txt /tmp",
+        "mv example.txt /tmp/",
+        "mv somedir otherdir",
+        "mv somedir /tmp/somedir",
+        "mv somedir /tmp",
+        "mv somedir /tmp/",
+        "mv example.txt demo.txt /tmp",
+        "mv example.txt somedir /tmp"
+    ],
+    "so" : [
+        {
+            "name" : "Linux",
+            "agents" : ["php", "java"]
+        },
+        {
+            "name" : "Windows",
+            "agents" : ["php", "java"]
+        }
+    ],
+    "references" : [],
+    "args": [
+        {
+            "sources": {
+                "help": "Source files or directories",
+                "nargs" : "*",
+                "type":  str
+            },
+            "dest": {
+                "help": "Destination file or directory",
+                "nargs": 1,
+                "type":  str
+            }
+        }
+    ],
+    "dispatcher" : "default",
+    "formater" : "default"
+}
+```
+
+And with this, we could run Kraken and the module would be allowed to be used in the supported versions.
+
+To finish with the section related to this technology, I want to highlight that, <ins>if we make a change in the Java module code while we are using Kraken, we will have to recompile it to be able to use the latest version</ins>. This can be done thanks to the core command: `recompile`.
