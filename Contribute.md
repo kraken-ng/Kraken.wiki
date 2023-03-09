@@ -8,7 +8,7 @@ Kraken modules are organized according to a **hierarchy** ("file-level") and a *
 
 To show an example of module-level contribution, the <b><ins>"mv"</ins></b> module will be used as an example and we will show the creation and structuring process.
 
-### Before starting...
+### Introduction
 
 Before we start, we must be aware of the following points about the new module that we are going to incorporate:
 
