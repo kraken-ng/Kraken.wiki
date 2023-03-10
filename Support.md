@@ -4,7 +4,7 @@ I believe that the factor of <b><ins>"retrocompatibility"</ins></b> is very impo
 
 ## Agents
 
-Today (03/03/2023), Kraken supports the following technologies and versions in its **agents**:
+Kraken supports the following technologies and versions in its **agents**:
 
 - **PHP (php):**
   - 5.4, 5.5, 5.6
