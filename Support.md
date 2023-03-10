@@ -35,7 +35,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 
 ### Support on Linux
 
-| Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | 7 >= JAVA <= 17 |
+| Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | JAVA >=7 |
 |:-------:|:-----:|:-----:|:-----:|:------:|:------:|
 | cat | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | cd | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
@@ -61,7 +61,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 
 ### Support on Windows
 
-| Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | 7 >= JAVA <= 17 | NET 3.5 | NET 4.0 |
+| Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | JAVA >=7 | NET 3.5 | NET 4.0 |
 |:-------:|:-----:|:-----:|:-----:|:------:|:------:|:-------:|:-------:|
 | cat | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | cd | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
@@ -94,7 +94,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 | tcpconnect | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | touch | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :x: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | upload | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
-| whoami | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_minus_sign: | 
+| whoami | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_check_mark: | :heavy_check_mark: |
 
 ## Version testing
 
