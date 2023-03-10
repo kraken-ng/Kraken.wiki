@@ -159,7 +159,7 @@ Once we have chosen the technology, we can proceed to create the environment whe
 
 In this step, we must select the environment in which we are going to use Kraken.
 
-During a red team exercise or pentesting, the environment would be that web service where we can upload a web implant. However, to test the tool, a series of test environments have been designed according to the technology on which we want to validate. This is explained in the [test environments](Internals) section.
+During a red team exercise or pentesting, the environment would be that web service where we can upload a web implant. However, to test the tool, a series of test environments have been designed according to the technology on which we want to validate. This is explained in the [test environments](https://github.com/kraken-ng/Kraken/wiki/Internals) section.
 
 > For this (generic) example, we will use the **LAP** (Linux + Apache + PHP) environments for testing.
 
@@ -223,7 +223,7 @@ Once this information has been modified in the agent, you can proceed to upload 
 
 With the environment and the agent deployed, we proceed to generate a connection profile that we will use with Kraken to communicate.
 
-As an example, I will use the connection profile used with the LAP test environment, which you can find [here](https://github.com/kraken-ng/utils/blob/main/req2profile/examples/profile_testing_php_linux_st.json). For more information about the structure and generation of connection profiles visit [their section](Internals#connection-profiles).
+As an example, I will use the connection profile used with the LAP test environment, which you can find [here](https://github.com/kraken-ng/utils/blob/main/req2profile/examples/profile_testing_php_linux_st.json). For more information about the structure and generation of connection profiles visit [their section](https://github.com/kraken-ng/Kraken/wiki/Internals).
 
 ```json
 {
@@ -265,9 +265,9 @@ As an example, I will use the connection profile used with the LAP test environm
 Then, to connect, we must specify the following information to Kraken:
 
 - **Action**: there are 2 types of actions in Kraken: `-g, --generate` or `-c, --connect`. The <ins>generator is not implemented for now</ins>, in the future it will be possible to generate agents based on templates but, for now, the agents are static.
-- **Mode**: there are 2 modes in Kraken: `st` (standard) or `c2`(command-and-control). The operation in each mode is different, so there are different types of agents. For more information visit the [operating modes](Internals#operating-modes) section.
+- **Mode**: there are 2 modes in Kraken: `st` (standard) or `c2`(command-and-control). The operation in each mode is different, so there are different types of agents. For more information visit the [operating modes](https://github.com/kraken-ng/Kraken/wiki/Internals) section.
 - **Connection Profile**: contains the path where the connection profile (JSON) to be used is located.
-- **Compiler**: indicates the type of compiler to be used to <ins>"process"</ins> the modules. The compiler and the agent executor are related. For more information visit the [compilers section](Internals#compilers).
+- **Compiler**: indicates the type of compiler to be used to <ins>"process"</ins> the modules. The compiler and the agent executor are related. For more information visit the [compilers section](https://github.com/kraken-ng/Kraken/wiki/Internals).
 - **Debug**: enables debug mode for debugging issues (<ins>currently not fully implemented</ins>).
 - **Logger**: currently enables the extended logger (records the commands and outputs obtained, so that a complete execution history is available).
 
@@ -533,7 +533,7 @@ Runspace         :
 
 ### Command and control Mode
 
-Finally, we will conclude this section with an example of the Command and Control Mode. In this mode, we manage the modules we are using by querying, loading, unloading and invoking them. For more details about this mode, visit the [c2 mode](Internals#operating-modes) section.
+Finally, we will conclude this section with an example of the Command and Control Mode. In this mode, we manage the modules we are using by querying, loading, unloading and invoking them. For more details about this mode, visit the [c2 mode](https://github.com/kraken-ng/Kraken/wiki/Internals) section.
 
 Currently this mode is **only supported for PHP** technology, so we will use this agent in the following example:
 
