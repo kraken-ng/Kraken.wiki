@@ -29,7 +29,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 - :x: (not yet)
 - :heavy_minus_sign: (not applicable)
 
-### Linux
+### Modules supported on Linux
 
 | Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | 7 >= JAVA <= 17 |
 |:-------:|:-----:|:-----:|:-----:|:------:|:------:|
@@ -54,7 +54,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 | upload | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | webinfo | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :x: | :x: |
 
-### Windows
+### Modules supported on Windows
 
 | Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | 7 >= JAVA <= 17 | NET 3.5 | NET 4.0 |
 |:-------:|:-----:|:-----:|:-----:|:------:|:------:|:-------:|:-------:|
@@ -90,7 +90,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 | upload | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | whoami | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_minus_sign: | :heavy_minus_sign: | 
 
-## Testing
+## Version testing
 
 In order to check each version of each module, a utility called [check_syntax](https://github.com/kraken-ng/utils/tree/main/check_syntax) has been developed. This tool automates the compilation and execution of each module for all supported versions of each technology (in some cases this orchestration is done through the deployment of Docker containers).
 
