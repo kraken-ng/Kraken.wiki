@@ -22,7 +22,11 @@ Today (03/03/2023), Kraken supports the following technologies and versions in i
 
 ## Modules
 
-On the other hand, support in Kraken modules is not common, because depends on the combination of: `Module + Technology + Operating System`.
+On the other hand, support in Kraken modules is not common, because depends on the combination of:
+
+```
+Module + Technology + Operating System
+```
 
 There is a summary table about the release status of Kraken modules (03/03/2023):
 - :heavy_check_mark: (done)
