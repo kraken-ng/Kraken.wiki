@@ -159,7 +159,7 @@ Once we have chosen the technology, we can proceed to create the environment whe
 
 In this step, we must select the environment in which we are going to use Kraken.
 
-During a red team exercise or pentesting, the environment would be that web service where we can upload a web implant. However, to test the tool, a series of test environments have been designed according to the technology on which we want to validate. This is explained in the [test environments](Internals#environments) section.
+During a red team exercise or pentesting, the environment would be that web service where we can upload a web implant. However, to test the tool, a series of test environments have been designed according to the technology on which we want to validate. This is explained in the [test environments](Internals) section.
 
 > For this (generic) example, we will use the **LAP** (Linux + Apache + PHP) environments for testing.
 
@@ -223,7 +223,7 @@ Once this information has been modified in the agent, you can proceed to upload 
 
 With the environment and the agent deployed, we proceed to generate a connection profile that we will use with Kraken to communicate.
 
-As an example, I will use the connection profile used with the LAP test environment, which you can find [here](https://github.com/kraken-ng/utils/blob/main/req2profile/examples/profile_testing_php_linux_st.json). Para más información acerca de la estructura y generación de los perfiles de conexión visitar [su sección](Internals#connection-profiles).
+As an example, I will use the connection profile used with the LAP test environment, which you can find [here](https://github.com/kraken-ng/utils/blob/main/req2profile/examples/profile_testing_php_linux_st.json). For more information about the structure and generation of connection profiles visit [their section](Internals#connection-profiles).
 
 ```json
 {
