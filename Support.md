@@ -29,7 +29,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 - :x: (not yet)
 - :heavy_minus_sign: (not applicable)
 
-### Modules supported on Linux
+### Support on Linux
 
 | Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | 7 >= JAVA <= 17 |
 |:-------:|:-----:|:-----:|:-----:|:------:|:------:|
@@ -54,7 +54,7 @@ There is a summary table about the release status of Kraken modules (03/03/2023)
 | upload | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: |
 | webinfo | :heavy_check_mark: | :heavy_check_mark: | :heavy_check_mark: | :x: | :x: |
 
-### Modules supported on Windows
+### Support on Windows
 
 | Modules | PHP >=5.4 | PHP 7 | PHP 8 | JAVA 6 | 7 >= JAVA <= 17 | NET 3.5 | NET 4.0 |
 |:-------:|:-----:|:-----:|:-----:|:------:|:------:|:-------:|:-------:|
