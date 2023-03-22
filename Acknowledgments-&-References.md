@@ -3,6 +3,7 @@
 I would like to personally thanks to the following people for helping/supporting the development of Kraken in different ways:
 
 - [Kurosh Dabag Escalante](https://github.com/Kudaes) (aka kudaes)
+- [Pablo Martinez](https://twitter.com/xassiz) (aka xassiz)
 - [Elephant Se4l](https://twitter.com/elephantse4l)
 - [Daniel López Jiménez](https://twitter.com/DaniLJ94) (aka attl4s)
 - [Jarilaos Arias Vidaurre](https://twitter.com/_Laox) (aka jari)
