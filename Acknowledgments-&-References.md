@@ -60,3 +60,4 @@ The development of the modules, agents and other functionalities has been possib
 - https://stackoverflow.com/questions/1570422/convert-string-to-securestring
 - https://stackoverflow.com/questions/664432/how-do-i-programmatically-change-file-permissions
 - https://0x00-0x00.github.io/research/2018/10/21/Windows-API-And-Impersonation-Part-2.html
+- https://www.dotnetperls.com/decompress
