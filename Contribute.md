@@ -1342,7 +1342,7 @@ public class Module_template
 
         if (!ImpersonateLoggedOnUser(targetToken))
         {
-            var errorCode = Marshal.GetLastWin32Error();
+            int errorCode = Marshal.GetLastWin32Error();
             throw new Exception("ImpersonateLoggedOnUser failed with the following error: " + errorCode);
         }
 
@@ -1532,7 +1532,7 @@ public class Module_mv
 
         if (!ImpersonateLoggedOnUser(targetToken))
         {
-            var errorCode = Marshal.GetLastWin32Error();
+            int errorCode = Marshal.GetLastWin32Error();
             throw new Exception("ImpersonateLoggedOnUser failed with the following error: " + errorCode);
         }
 
@@ -1709,7 +1709,7 @@ public class Module_mv
 
         if (!ImpersonateLoggedOnUser(targetToken))
         {
-            var errorCode = Marshal.GetLastWin32Error();
+            int errorCode = Marshal.GetLastWin32Error();
             throw new Exception("ImpersonateLoggedOnUser failed with the following error: " + errorCode);
         }
 
@@ -1900,7 +1900,8 @@ After completing the development of the module, we save it as we have done with 
 Next, the process will be performed on a Windows machine (since the .NET modules must be validated on Windows). From an **administrative Powershell console** we proceed to create the symbolic links for each .NET version:
 
 ```powershell
-New-Item -ItemType SymbolicLink -Path "mv.cs3.5.cs" -Target "mv.cs4.cs"
+cmd /c mklink .\mv.cs2.cs .\mv.cs4.cs
+cmd /c mklink .\mv.cs3.5.cs .\mv.cs4.cs
 ```
 
 Then, we move to the "check_syntax" directory, and run the Python script:
@@ -1917,6 +1918,8 @@ And the result confirms the functionality of the module for all versions of NET 
 [+] Module: 'mv.cs4.cs' for version '4.0.30319' executed successfully
 [+] Module: 'mv.cs3.5.cs' for version '3.5' compiled successfully
 [+] Module: 'mv.cs3.5.cs' for version '3.5' executed successfully
+[+] Module: 'mv.cs2.cs' for version '2.0.50727' compiled successfully
+[+] Module: 'mv.cs2.cs' for version '2.0.50727' executed successfully
 ```
 
 #### NET Module Registration
