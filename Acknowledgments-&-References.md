@@ -12,6 +12,7 @@ I would like to personally thanks to the following people for helping/supporting
 - [Luis Vacas](https://twitter.com/CyberVaca_) (aka Cybervaca)
 - [Anton Ortigueira](https://twitter.com/antuache) (aka antuache)
 - [Marc Hortelano](https://twitter.com/MHorte21)
+- [Vicenç Asensio](https://twitter.com/the_etnum) (aka etnum)
 
 On the other hand, I would like to highlight some of the projects I have been inspired by and which I consider very important:
 
