@@ -12,6 +12,7 @@ Kraken is developed by [@secu_x11](https://twitter.com/secu_x11)
 
 - **[I. Home]**
 - **[II. Support]**
+  - [Clients supported]
   - [Agents supported]
   - [Modules supported]
     - [Support on Linux]
@@ -70,6 +71,7 @@ Kraken is developed by [@secu_x11](https://twitter.com/secu_x11)
 [Github's Wiki]: https://github.com/kraken-ng/Kraken/wiki
 [I. Home]: https://github.com/kraken-ng/Kraken/wiki
 [II. Support]: https://github.com/kraken-ng/Kraken/wiki/Support
+[Clients supported]: https://github.com/kraken-ng/Kraken/wiki/Support#clients
 [Agents supported]: https://github.com/kraken-ng/Kraken/wiki/Support#agents
 [Modules supported]: https://github.com/kraken-ng/Kraken/wiki/Support#modules
 [Support on Linux]: https://github.com/kraken-ng/Kraken/wiki/Support#support-on-linux

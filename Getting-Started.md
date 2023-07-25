@@ -125,7 +125,7 @@ TODO
 After completing the installation process, you can execute Kraken to see the help menu:
 
 ```
-usage: kraken.py [-h] [-g] [-c] [-m {st,c2}] -p PROFILE -k {raw,container} [-d] [-l]
+usage: kraken.py [-h] [-g] [-c] [-m {st,c2}] -p PROFILE -k {raw,container,precompiled,csc} [-d] [-l]
 
 Kraken, a modular multi-language webshell (coded by @secu_x11)
 
@@ -137,7 +137,7 @@ optional arguments:
                         Mode of operation with agent
   -p PROFILE, --profile PROFILE
                         Filepath of Connection Profile to use
-  -k {raw,container}, --compiler {raw,container}
+  -k {raw,container,precompiled,csc}, --compiler {raw,container,precompiled,csc}
                         Name of the compiler to use
   -d, --debug           Turn ON Debug Mode
   -l, --log             Log all executed commands and outputs
@@ -180,10 +180,10 @@ To deploy the environment, from the root of the project (Kraken), we execute the
 ```
 (kraken) secu@x11:~/Kraken$ docker compose -f envs/php/docker-compose.yml up -d
 [+] Running 4/4
- ⠿ Network php_apps       Created                                                                                                                0.0s
- ⠿ Container php5-apache  Started                                                                                                                0.6s
- ⠿ Container php7-apache  Started                                                                                                                0.6s
- ⠿ Container php8-apache  Started                                                                                                                0.4s
+ ⠿ Network php_apps       Created
+ ⠿ Container php5-apache  Started
+ ⠿ Container php7-apache  Started
+ ⠿ Container php8-apache  Started
 ```
 
 This command will deploy the LAP environments and map our agent directly to the web directory. After a few seconds, you should be able to find an Apache + PHP at the address http://localhost:8000/index.php
@@ -340,8 +340,8 @@ For this example, we are going to use the [Java test environment](https://github
 ```
 (kraken) secu@x11 ~/Kraken (main)$ docker compose -f envs/java/docker-compose.yml up java17-tomcat -d
 [+] Running 2/2
- ⠿ Network java_apps Created                                                                                                       0.0s
- ⠿ Container java17-tomcat  Started                                                                                                0.4s
+ ⠿ Network java_apps Created
+ ⠿ Container java17-tomcat  Started
 ```
 
 With the environment deployed, we proceed to connect to the agent:

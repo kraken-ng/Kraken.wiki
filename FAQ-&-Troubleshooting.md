@@ -12,13 +12,20 @@ If the Kraken agent is generating the error code and not the web service itself,
 
 - **Why do I get an unexpected error code when I visit a Kraken agent?**
 
-If you are receiving a different error from the above, or it does not seem to be thrown by Kraken, check the connection profile and the fields of the deployed agent. In case it is an internal error, it is possible that:
+The Kraken agent uses only two error codes in the HTTP response:
+- 400 (Bad Request)
+- 500 (Internal Server Error)
 
-1. Some function or library used by the agent <ins>does not exist</ins> in the target env.
-2. There is <ins>any configuration or defensive measure</ins> that blocks the execution.
-3. There is an <ins>invalid parameter</ins> passed in the request.
+Any HTTP response (returned by Kraken agent) with a different error code suggest that it is an **unexpected error**. Some of the possibilities are:
 
-If this is not enough, it is possible that it may be an error of the technology itself or of the environment. Gather as much information as possible and open an issue with the details.
+- Some function or library used by the kraken agent <ins>does not exist</ins> in the target env.
+    - Obtain the full version of the web server and operating system. Then recreate that environment and check which function or library is failing. Finally, report it as a bug and I will try to fix it.
+- There is <ins>any configuration or defensive measure</ins> that blocks the execution.
+    - Try to use a different executor or comment the execution part to check what it is detecting.
+- There is an <ins>invalid parameter</ins> passed in the request.
+    - Try to use a proxy, intercept the request and review the information sent by kraken client.
+
+However, remember to check the connection profile and the configuration fields of the deployed agent.
 
 - **Why I am getting an error caused by a Python library?**
 
@@ -31,6 +38,23 @@ It is possible that it is because of a <ins>missing library to install</ins>, or
 - **What do I do if the symbolic links of the modules are corrupted or broken?**
 
 This can happen when moving/copying the project or even when cloning it on some operating systems. To fix it, simply use the utility [fix_symbolic_links](https://github.com/kraken-ng/utils/tree/main/fix_symbolic_links) passing the path of the directory where the modules are (remember that you need to run it as admin in Windows).
+
+- **What happens when no deployment configuration is detected for Docker?**
+
+If you receive the following error in Kraken client: "No config container found from agent of type: 'X' and version: 'X'". This is because there is no Docker image in the configuration to compile the modules for the environment in which the agent is running.
+
+To resolve this situation, you have to add a deployment block in the "CONTAINERS" dictionary (from the config.py of the Kraken client). In this block, you have to specify the version and the Docker image required.
+
+For example, if you detect that there no is a block of configuration for Java 19, you could add the following block to "java" key:
+
+```python
+{
+    "version" : "19",
+    "image" : "openjdk:19"
+}
+```
+
+You can then run the Kraken client again and Kraken will detect this version, download the appropriate image and deploy the container.
 
 ## Known bugs
 
