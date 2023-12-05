@@ -118,7 +118,18 @@ python fix_symbolic_links.py --modules-path ..\..\modules
 
 ### Installation on MacOS
 
-TODO
+The installation process of Miniconda is almost the same as in Linux. The only difference is that you must choose the Miniconda installation file according to the MAC version you have: **"Miniconda3 macOS Intel x86 64-bit bash"** or **"Miniconda3 macOS Apple M1 64-bit bash"** (you can check this information in the "About this MAC" section in the system configuration).
+
+After installing Miniconda, proceed to configure the environment to initialize with the zsh shell and then create the environment for Kraken (in the same way as in the Linux section).
+
+After completing the installation and configuration of Miniconda and installing the Kraken dependencies, proceed to install Docker.
+
+To install Docker on MAC, follow the steps in the [Official Documentation](https://docs.docker.com/desktop/install/mac-install/). Basically, the steps are as follows:
+
+1. You download the package, depending on the processor you have (Intel or Apple Silicon).
+2. Then double click on the downloaded **Docker.dmg** file. And drag the Docker icon to the Applications folder.
+3. Then, initialize the Application Menu application, and proceed to follow the steps indicated in the initial configuration window. It is recommended to follow the **recommended configuration** until the end of the installation process.
+4. After this, if you open a new Terminal, you will have the "docker" and "docker-compose" binaries (required for Kraken).
 
 ## Usage
 
